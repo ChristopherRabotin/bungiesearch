@@ -41,18 +41,19 @@ class Bungiesearch(Search):
             index_module = import_module(module_str)
             for index_obj in itervalues(index_module.__dict__):
                 try:
-                    if issubclass(index_obj, ModelIndex) and index_obj != ModelIndex:
-                        index_instance = index_obj()
-                        assoc_model = index_instance.get_model()
-                        cls._index_to_model[index_name].append(assoc_model)
-                        cls._model_name_to_model_idx[assoc_model.__name__].append(index_instance)
-                        cls._idx_name_to_mdl_to_mdlidx[index_name][assoc_model.__name__] = index_instance
-                        if index_instance.is_default:
-                            if assoc_model.__name__ in cls._model_name_to_default_index:
-                                raise AttributeError('ModelIndex {} on index {} is marked as default, but {} was already set as default.'.format(index_instance, index_name, cls._model_name_to_default_index[assoc_model.__name__]))
-                            cls._model_name_to_default_index[assoc_model.__name__] = index_instance
+                    is_model_index = issubclass(index_obj, ModelIndex)
                 except TypeError:
-                    pass # Oops, just attempted to get subclasses of a non-class.
+                    continue # Oops, just attempted to get subclasses of a non-class.
+                if is_model_index and index_obj != ModelIndex:
+                    index_instance = index_obj()
+                    assoc_model = index_instance.get_model()
+                    cls._index_to_model[index_name].append(assoc_model)
+                    cls._model_name_to_model_idx[assoc_model.__name__].append(index_instance)
+                    cls._idx_name_to_mdl_to_mdlidx[index_name][assoc_model.__name__] = index_instance
+                    if index_instance.is_default:
+                        if assoc_model.__name__ in cls._model_name_to_default_index:
+                            raise AttributeError('ModelIndex {} on index {} is marked as default, but {} was already set as default.'.format(index_instance, index_name, cls._model_name_to_default_index[assoc_model.__name__]))
+                        cls._model_name_to_default_index[assoc_model.__name__] = index_instance
 
         # Create reverse maps in order to have O(1) access.
         for index_name, models in iteritems(cls._index_to_model):
@@ -69,11 +70,12 @@ class Bungiesearch(Search):
             alias_module = import_module(module_str)
             for alias_obj in itervalues(alias_module.__dict__):
                 try:
-                    if issubclass(alias_obj, SearchAlias) and alias_obj != SearchAlias:
-                        alias_instance = alias_obj()
-                        cls._alias_hooks[alias_prefix + alias_instance.alias_name] = alias_instance
+                    is_search_alias = issubclass(alias_obj, SearchAlias)
                 except TypeError:
-                    pass # Oops, just attempted to get subclasses of a non-class.
+                    continue # Oops, just attempted to get subclasses of a non-class.
+                if is_search_alias and alias_obj != SearchAlias:
+                    alias_instance = alias_obj()
+                    cls._alias_hooks[alias_prefix + alias_instance.alias_name] = alias_instance
 
     @classmethod
     def _build_key(cls, urls, timeout, **settings):
